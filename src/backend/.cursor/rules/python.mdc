@@ -1,0 +1,128 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Python Best Practices
+
+## Project Structure
+- Use src-layout with `src/your_package_name/`
+- Place tests in `tests/` directory parallel to `src/`
+- Keep configuration in `config/` or as environment variables
+- Store requirements in `requirements.txt` or `pyproject.toml`
+- Place static files in `static/` directory
+- Use `templates/` for Jinja2 templates (if using Jinja2 with FastAPI)
+
+## Code Style
+- Follow Black code formatting
+- Use isort for import sorting
+- Follow PEP 8 naming conventions:
+  - snake_case for functions and variables
+  - PascalCase for classes
+  - UPPER_CASE for constants
+- Maximum line length of 88 characters (Black default)
+- Use absolute imports over relative imports
+
+## Type Hints
+- Use type hints for all function parameters and returns
+- Import types from `typing` module
+- Use `Optional[Type]` instead of `Type | None`
+- Use `TypeVar` for generic types
+- Define custom types in `types.py`
+- Use `Protocol` for duck typing
+
+## FastAPI Structure
+- Use FastAPI application factory pattern
+- Organize routes using APIRouter
+- Use SQLAlchemy with FastAPI
+- Implement proper exception handlers
+- Use FastAPI's built-in authentication
+- Structure views with proper separation of concerns
+- Use dependency injection for shared resources
+
+## Database
+- Use SQLAlchemy ORM with FastAPI
+- Implement database migrations with Alembic
+- Use proper connection pooling
+- Define models in separate modules
+- Implement proper relationships
+- Use proper indexing strategies
+- Use async SQLAlchemy when possible
+
+## Authentication
+- Use FastAPI's built-in security utilities
+- Implement OAuth2 with Password flow
+- Use JWT tokens for authentication
+- Hash passwords with bcrypt
+- Use proper session security
+- Implement proper role-based access control
+- Use FastAPI's Depends for authentication dependencies
+
+## API Design
+- Use FastAPI's automatic OpenAPI/Swagger documentation
+- Implement proper request validation with Pydantic models
+- Use proper HTTP status codes
+- Handle errors consistently with HTTPException
+- Use proper response formats
+- Implement proper rate limiting
+- Use FastAPI's automatic request/response serialization
+
+## Testing
+- Use pytest for testing
+- Write tests for all endpoints
+- Use pytest-cov for coverage
+- Implement proper fixtures
+- Use proper mocking with pytest-mock
+- Test all error scenarios
+- Use TestClient from FastAPI for integration tests
+
+## Security
+- Use HTTPS in production
+- Implement proper CORS with FastAPI's CORSMiddleware
+- Sanitize all user inputs with Pydantic validation
+- Use proper session configuration
+- Implement proper logging
+- Follow OWASP guidelines
+- Use FastAPI's built-in security features
+
+## Performance
+- Use proper caching with FastAPI's caching utilities
+- Implement database query optimization
+- Use proper connection pooling
+- Implement proper pagination
+- Use background tasks for heavy operations
+- Monitor application performance
+- Use async/await for I/O operations
+
+## Error Handling
+- Create custom exception classes
+- Use proper try-except blocks
+- Implement proper logging
+- Return proper error responses with HTTPException
+- Handle edge cases properly
+- Use proper error messages
+- Use FastAPI's exception handlers
+
+## Documentation
+- Use Google-style docstrings
+- Document all public APIs
+- Keep README.md updated
+- Use proper inline comments
+- Generate API documentation with FastAPI's automatic docs
+- Document environment setup
+
+## Development Workflow
+- Use virtual environments (venv)
+- Implement pre-commit hooks
+- Use proper Git workflow
+- Follow semantic versioning
+- Use proper CI/CD practices
+- Implement proper logging
+
+## Dependencies
+- Pin dependency versions
+- Use requirements.txt for production
+- Separate dev dependencies
+- Use proper package versions
+- Regularly update dependencies
+- Check for security vulnerabilities
