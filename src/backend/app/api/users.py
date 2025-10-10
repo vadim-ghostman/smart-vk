@@ -161,10 +161,37 @@ async def update_user(
             detail="User not found",
         )
 
-    update_data = user_update.model_dump(exclude_unset=True, exclude={"role_names"})
+    update_data = user_update.model_dump(exclude_unset=True, exclude={"role_names", "first_name", "last_name"})
 
     if update_data:
         await user_account_crud.update(db, user_id, update_data)
+
+    if user_update.first_name is not None or user_update.last_name is not None:
+        person_result = await db.execute(
+            select(Person).where(Person.email == user.email)
+        )
+        person = person_result.scalar_one_or_none()
+
+        if person:
+            person_update_data = {}
+            if user_update.first_name is not None:
+                person_update_data["first_name"] = user_update.first_name
+            if user_update.last_name is not None:
+                person_update_data["last_name"] = user_update.last_name
+            if user_update.email is not None:
+                person_update_data["email"] = user_update.email
+
+            for key, value in person_update_data.items():
+                setattr(person, key, value)
+            await db.commit()
+        else:
+            person = Person(
+                first_name=user_update.first_name or "",
+                last_name=user_update.last_name or "",
+                email=user_update.email or user.email
+            )
+            db.add(person)
+            await db.commit()
 
     # Update roles if provided
     if user_update.role_names is not None:

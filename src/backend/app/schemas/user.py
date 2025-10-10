@@ -34,6 +34,8 @@ class UserAccountBulkCreate(BaseModel):
 
 class UserAccountUpdate(BaseModel):
     email: EmailStr | None = None
+    first_name: str | None = None
+    last_name: str | None = None
     status: str | None = None
     role_names: list[str] | None = None
 
