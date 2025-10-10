@@ -1,97 +1,106 @@
 import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { VKHeader, AppState } from "../types";
+import { useCurrentUser, useLogin, useLogout, useVKs } from "./api";
+import { UserAccountResponse } from "../types/api";
 
-const mockUser = {
-  id: "1",
-  email: "user@example.com",
-  name: "Smart VK User",
-  isActive: true,
-  lastLogin: new Date(),
+const convertApiUser = (apiUser: UserAccountResponse) => ({
+  id: apiUser.id,
+  email: apiUser.email,
+  name: apiUser.person
+    ? `${apiUser.person.first_name} ${apiUser.person.last_name}`.trim()
+    : "Unknown User",
+  isActive: apiUser.status === "active",
+  lastLogin: new Date(apiUser.updated_at),
   twoFactorEnabled: false,
   mustChangePassword: false,
-  sessions: [
-    {
-      id: "1",
-      device: "Chrome on Windows",
-      location: "Bratislava, Slovakia",
-      lastActivity: new Date(),
-      isCurrent: true,
-    },
-  ],
-};
+  sessions: [],
+});
 
-const mockVKHeaders: VKHeader[] = [
-  {
-    id: "1",
-    title: "Výberové konanie č. 2024/001",
-    subtitle: "Senior Developer",
-    organization: "Smart VK System",
-    position: "Senior Developer",
-    location: "Bratislava",
-    startDate: new Date("2024-01-15"),
-    endDate: new Date("2024-02-15"),
-    applicationDeadline: new Date("2024-02-01"),
-    testDate: new Date("2024-02-10"),
-    status: "active",
-    isEditable: true,
-  },
-  {
-    id: "2",
-    title: "Výberové konanie č. 2024/002",
-    subtitle: "Project Manager",
-    organization: "Smart VK System",
-    position: "Project Manager",
-    location: "Košice",
-    startDate: new Date("2024-02-01"),
-    endDate: new Date("2024-03-01"),
-    applicationDeadline: new Date("2024-02-15"),
-    testDate: new Date("2024-02-20"),
-    status: "draft",
-    isEditable: true,
-  },
-];
+const convertApiVK = (apiVK: any): VKHeader => ({
+  id: apiVK.id,
+  title: apiVK.title,
+  subtitle: apiVK.description,
+  organization: apiVK.organization_id,
+  position: apiVK.position,
+  location: apiVK.location,
+  startDate: new Date(apiVK.start_date),
+  endDate: new Date(apiVK.end_date),
+  applicationDeadline: new Date(apiVK.application_deadline),
+  testDate: apiVK.test_date
+    ? new Date(apiVK.test_date)
+    : new Date(apiVK.end_date),
+  status: apiVK.status,
+  isEditable: true,
+});
 
 export const useAppState = (): AppState => {
-  const [user, setUser] = useState<typeof mockUser | null>(mockUser);
-  const [selectedVK, setSelectedVK] = useState<VKHeader | null>(
-    mockVKHeaders[0],
-  );
-  const [availableVKs] = useState<VKHeader[]>(mockVKHeaders);
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedVK, setSelectedVK] = useState<VKHeader | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const {
+    data: currentUser,
+    isLoading: userLoading,
+    error: userError,
+  } = useCurrentUser();
+  const { data: vksData, isLoading: vksLoading, error: vksError } = useVKs();
+  const loginMutation = useLogin();
+  const logoutMutation = useLogout();
+
+  const user = currentUser ? convertApiUser(currentUser) : null;
+  const availableVKs = vksData ? vksData.map(convertApiVK) : [];
+  const isLoading =
+    userLoading ||
+    vksLoading ||
+    loginMutation.isPending ||
+    logoutMutation.isPending;
+
+  if (userError && !error) setError("Failed to load user data");
+  if (vksError && !error) setError("Failed to load VK data");
 
   const login = useCallback(
-    async (email: string, password: string): Promise<boolean> => {
-      setIsLoading(true);
+    async (
+      email: string,
+      password: string,
+      mfaCode?: string,
+    ): Promise<{ success: boolean; requiresMfa?: boolean }> => {
       setError(null);
-
       try {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        setUser(mockUser);
-        return true;
-      } catch (err) {
-        setError("Login failed");
-        return false;
-      } finally {
-        setIsLoading(false);
+        await loginMutation.mutateAsync({ email, password, mfa_code: mfaCode });
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.message || err?.details?.detail || "Login failed";
+
+        if (errorMessage.includes("MFA code required for this account")) {
+          return { success: false, requiresMfa: true };
+        }
+
+        setError(errorMessage);
+        return { success: false };
       }
     },
-    [],
+    [loginMutation],
   );
 
-  const logout = useCallback(() => {
-    setUser(null);
-    setSelectedVK(null);
+  const logout = useCallback(async () => {
     setError(null);
-  }, []);
+    try {
+      await logoutMutation.mutateAsync();
+      setSelectedVK(null);
+      router.push("/login");
+    } catch (err: any) {
+      setError(err.message || "Logout failed");
+      router.push("/login");
+    }
+  }, [logoutMutation, router]);
 
   const selectVK = useCallback((vk: VKHeader) => {
     setSelectedVK(vk);
   }, []);
 
-  const updateUser = useCallback((updatedUser: typeof mockUser) => {
-    setUser(updatedUser);
-  }, []);
+  const updateUser = useCallback((updatedUser: any) => {}, []);
 
   const updateVK = useCallback((updatedVK: VKHeader) => {
     setSelectedVK(updatedVK);
