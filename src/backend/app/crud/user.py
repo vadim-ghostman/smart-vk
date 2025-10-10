@@ -37,6 +37,18 @@ class UserAccountCRUD(BaseCRUD[UserAccount]):
         )
         return result.scalars().all()
 
+    async def get_all_with_roles(
+        self, db: AsyncSession, skip: int = 0, limit: int = 100
+    ) -> Sequence[UserAccount]:
+        """Get all users with their roles eagerly loaded"""
+        result = await db.execute(
+            select(UserAccount)
+            .options(selectinload(UserAccount.roles).selectinload(UserRole.role))
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
+
     async def assign_role(self, db: AsyncSession, user_id: UUID, role_id: UUID) -> UserRole:
         user_role = UserRole(user_id=user_id, role_id=role_id)
         db.add(user_role)

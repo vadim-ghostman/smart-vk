@@ -109,7 +109,7 @@ async def list_users(
             db, organization_id, skip=skip, limit=limit
         )
     else:
-        users = await user_account_crud.get_all(db, skip=skip, limit=limit)
+        users = await user_account_crud.get_all_with_roles(db, skip=skip, limit=limit)
 
     return users
 
