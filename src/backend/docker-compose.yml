@@ -1,13 +1,7 @@
-version: "3.9"
-
 services:
   db:
     image: postgres:16-alpine
     container_name: smartvk_db
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-smartvk}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartvk}
-      POSTGRES_DB: ${POSTGRES_DB:-smartvk}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -19,14 +13,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - smartvk_net
 
   api:
     build: .
     container_name: smartvk_api
     env_file:
       - .env
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://smartvk:smartvk@db:5432/smartvk}
     ports:
       - "8000:8000"
     depends_on:
@@ -34,6 +28,12 @@ services:
         condition: service_healthy
     volumes:
       - ./app:/app/app
+    networks:
+      - smartvk_net
 
 volumes:
   postgres_data:
+
+networks:
+  smartvk_net:
+    driver: bridge
