@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart VK - Systém pre správu výberových konaní</title>
+    <meta name="description" content="Smart VK je moderný systém pre správu výberových konaní s podporou všetkých typov testov a hodnotení.">
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background-color: #f9fafb;
+            color: #111827;
+        }
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        .logo {
+            width: 64px;
+            height: 64px;
+            background-color: #2563eb;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+        .logo-text {
+            color: white;
+            font-weight: bold;
+            font-size: 24px;
+        }
+        .title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #111827;
+        }
+        .subtitle {
+            font-size: 18px;
+            color: #6b7280;
+            margin-bottom: 32px;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #2563eb;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-text {
+            margin-top: 16px;
+            color: #6b7280;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-container">
+        <div class="logo">
+            <span class="logo-text">VK</span>
+        </div>
+        <h1 class="title">Smart VK</h1>
+        <p class="subtitle">Systém pre správu výberových konaní</p>
+        <div class="spinner"></div>
+        <p class="loading-text">Načítavam aplikáciu...</p>
+    </div>
+    
+    <script>
+        // Basic fallback for when Next.js doesn't load
+        setTimeout(() => {
+            const container = document.querySelector('.loading-container');
+            if (container) {
+                container.innerHTML = `
+                    <div class="logo">
+                        <span class="logo-text">VK</span>
+                    </div>
+                    <h1 class="title">Smart VK</h1>
+                    <p class="subtitle">Systém pre správu výberových konaní</p>
+                    <p style="color: #ef4444; margin-top: 24px;">
+                        Chyba pri načítavaní aplikácie. Prosím obnovte stránku.
+                    </p>
+                    <button onclick="window.location.reload()" style="
+                        background-color: #2563eb;
+                        color: white;
+                        border: none;
+                        padding: 12px 24px;
+                        border-radius: 8px;
+                        font-size: 16px;
+                        cursor: pointer;
+                        margin-top: 16px;
+                    ">
+                        Obnoviť stránku
+                    </button>
+                `;
+            }
+        }, 10000); // Show error after 10 seconds
+    </script>
+</body>
+</html>
