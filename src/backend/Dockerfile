@@ -1,7 +1,9 @@
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    UV_PROJECT_ENVIRONMENT=/.venv \
+    PATH="/.venv/bin:$PATH"
 
 WORKDIR /app
 
@@ -9,17 +11,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.cargo/bin:${PATH}"
+RUN pip install uv
 
 COPY pyproject.toml ./
-COPY .python-version ./.python-version
 
-RUN uv pip install --system --no-cache .
+RUN uv sync --no-install-project
 
 COPY app ./app
-COPY .env.example ./.env
+COPY .env ./.env
 COPY alembic.ini /app/alembic.ini
 
 EXPOSE 8000

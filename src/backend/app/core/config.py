@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings
-from pydantic import field_validator, model_validator
+from pydantic import field_validator, computed_field
 from typing import List
 
 
@@ -10,14 +10,11 @@ class Settings(BaseSettings):
 	app_port: int = 8000
 
 	# Postgres parts loaded from env
-	postgres_user: str = "smartvk"
-	postgres_password: str = "smartvk"
-	postgres_db: str = "smartvk"
+	postgres_user: str
+	postgres_password: str
+	postgres_db: str
 	postgres_host: str = "db"
 	postgres_port: int = 5432
-
-	# Computed database URL (will be set in model validator)
-	database_url: str | None = None
 
 	backend_cors_origins: List[str] = ["*"]
 
@@ -28,17 +25,13 @@ class Settings(BaseSettings):
 			return [i.strip() for i in v.split(",") if i.strip()]
 		return v
 
-	@model_validator(mode="after")
-	def build_database_url(self):
-		self.database_url = (
-			self.database_url
-			or f"postgresql+asyncpg://{self.postgres_user}:{self.postgres_password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+	@computed_field  # type: ignore[misc]
+	@property
+	def database_url(self) -> str:
+		return (
+			f"postgresql+asyncpg://{self.postgres_user}:{self.postgres_password}"
+			f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
 		)
-		return self
-
-	class Config:
-		env_file = ".env"
-		env_file_encoding = "utf-8"
 
 
 settings = Settings()
