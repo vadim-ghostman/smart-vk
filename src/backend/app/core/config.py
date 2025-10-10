@@ -31,6 +31,14 @@ class Settings(BaseSettings):
 	jwt_algorithm: str = "HS256"
 	jwt_access_token_expire_minutes: int = 1440  # 24 hours
 
+	sharepoint_site_url: str = ""  # loaded from env
+	sharepoint_client_id: str = ""  # loaded from env
+	sharepoint_client_secret: str = ""  # loaded from env
+	sharepoint_tenant_id: str = ""  # loaded from env
+	
+	# Storage settings
+	storage_base_path: str = "/app/storage"  # Base path for file storage
+
 	@computed_field  # type: ignore[misc]
 	@property
 	def backend_cors_origins(self) -> List[str]:

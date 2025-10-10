@@ -34,6 +34,7 @@ class UserAccount(BaseModel, Base):
 	commission_memberships: Mapped[list[Any]] = relationship("CommissionMember", back_populates="user")
 	vecny_gestor_links: Mapped[list[Any]] = relationship("VecnyGestor", back_populates="user")
 	generated_documents: Mapped[list[Any]] = relationship("GeneratedDocument", back_populates="generated_by_user")
+	imported_person_documents: Mapped[list[Any]] = relationship("PersonDocument", back_populates="imported_by_user")
 	audit_logs: Mapped[list[Any]] = relationship("AuditLog", back_populates="user")
 
 

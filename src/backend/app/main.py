@@ -12,6 +12,7 @@ from app.api import (
     attempts,
     evaluations,
     audit,
+    documents,
 )
 
 app = FastAPI(
@@ -56,3 +57,4 @@ app.include_router(tests.router, prefix="/api")
 app.include_router(attempts.router, prefix="/api")
 app.include_router(evaluations.router, prefix="/api")
 app.include_router(audit.router, prefix="/api")
+app.include_router(documents.router, prefix="/api")

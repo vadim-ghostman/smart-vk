@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud.base import BaseCRUD
 from app.models.files import FileAsset, SharepointImport
-from app.models.documents import DocumentTemplate, GeneratedDocument
+from app.models.documents import DocumentTemplate, GeneratedDocument, PersonDocument
 
 
 class FileAssetCRUD(BaseCRUD[FileAsset]):
@@ -91,7 +91,26 @@ class GeneratedDocumentCRUD(BaseCRUD[GeneratedDocument]):
         return result.scalars().all()
 
 
+class PersonDocumentCRUD(BaseCRUD[PersonDocument]):
+    async def get_by_person(
+        self, db: AsyncSession, person_id: UUID
+    ) -> Sequence[PersonDocument]:
+        result = await db.execute(
+            select(PersonDocument).where(PersonDocument.person_id == person_id)
+        )
+        return result.scalars().all()
+
+    async def get_by_imported_user(
+        self, db: AsyncSession, user_id: UUID
+    ) -> Sequence[PersonDocument]:
+        result = await db.execute(
+            select(PersonDocument).where(PersonDocument.imported_by_user_id == user_id)
+        )
+        return result.scalars().all()
+
+
 file_asset_crud = FileAssetCRUD(FileAsset)
 sharepoint_import_crud = SharepointImportCRUD(SharepointImport)
 document_template_crud = DocumentTemplateCRUD(DocumentTemplate)
 generated_document_crud = GeneratedDocumentCRUD(GeneratedDocument)
+person_document_crud = PersonDocumentCRUD(PersonDocument)
