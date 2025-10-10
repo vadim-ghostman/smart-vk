@@ -256,7 +256,7 @@ async def verify_totp_setup(
     """
     Verify TOTP setup with a test code
     """
-    totp_method = await totp_method_crud.get_by_user(db, current_user.id)
+    totp_method = await totp_method_crud.get_by_user_including_disabled(db, current_user.id)
     if not totp_method:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -281,7 +281,7 @@ async def enable_totp(
     """
     Enable TOTP for current user after verification
     """
-    totp_method = await totp_method_crud.get_by_user(db, current_user.id)
+    totp_method = await totp_method_crud.get_by_user_including_disabled(db, current_user.id)
     if not totp_method:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

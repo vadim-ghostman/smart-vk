@@ -3,7 +3,7 @@ TOTP CRUD operations
 """
 from typing import Sequence
 from uuid import UUID
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 import json
@@ -15,7 +15,7 @@ from app.models.iam import MfaMethod
 
 class TotpMethodCRUD(BaseCRUD[TotpMethod]):
     async def get_by_user(self, db: AsyncSession, user_id: UUID) -> TotpMethod | None:
-        """Get TOTP method for a user"""
+        """Get enabled TOTP method for a user"""
         result = await db.execute(
             select(TotpMethod)
             .join(MfaMethod)
@@ -24,6 +24,21 @@ class TotpMethodCRUD(BaseCRUD[TotpMethod]):
                     MfaMethod.user_id == user_id,
                     MfaMethod.type == "totp",
                     MfaMethod.enabled == True
+                )
+            )
+            .options(selectinload(TotpMethod.mfa_method))
+        )
+        return result.scalar_one_or_none()
+
+    async def get_by_user_including_disabled(self, db: AsyncSession, user_id: UUID) -> TotpMethod | None:
+        """Get TOTP method for a user (including disabled ones)"""
+        result = await db.execute(
+            select(TotpMethod)
+            .join(MfaMethod)
+            .where(
+                and_(
+                    MfaMethod.user_id == user_id,
+                    MfaMethod.type == "totp"
                 )
             )
             .options(selectinload(TotpMethod.mfa_method))
@@ -60,14 +75,14 @@ class TotpMethodCRUD(BaseCRUD[TotpMethod]):
 
     async def enable_for_user(self, db: AsyncSession, user_id: UUID) -> bool:
         """Enable TOTP for a user"""
-        totp_method = await self.get_by_user(db, user_id)
+        totp_method = await self.get_by_user_including_disabled(db, user_id)
         if not totp_method:
             return False
         
         await db.execute(
-            select(MfaMethod)
+            update(MfaMethod)
             .where(MfaMethod.id == totp_method.mfa_method_id)
-            .update({"enabled": True})
+            .values(enabled=True)
         )
         await db.commit()
         return True
@@ -81,9 +96,8 @@ class TotpMethodCRUD(BaseCRUD[TotpMethod]):
         # Delete the TOTP method and MFA method
         await db.delete(totp_method)
         await db.execute(
-            select(MfaMethod)
+            delete(MfaMethod)
             .where(MfaMethod.id == totp_method.mfa_method_id)
-            .delete()
         )
         await db.commit()
         return True

@@ -39,7 +39,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         "bg-blue-600 text-white",
         "hover:bg-blue-700 active:bg-blue-800",
         "focus:ring-blue-500",
-        "shadow-sm hover:shadow-md",
+        "border border-blue-700",
       ],
       secondary: [
         "bg-gray-100 text-gray-900",
@@ -62,7 +62,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         "bg-red-600 text-white",
         "hover:bg-red-700 active:bg-red-800",
         "focus:ring-red-500",
-        "shadow-sm hover:shadow-md",
+        "border border-red-700",
       ],
     };
 

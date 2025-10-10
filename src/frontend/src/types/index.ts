@@ -205,7 +205,11 @@ export interface AppState {
   availableVKs: VKHeader[];
   isLoading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (
+    email: string,
+    password: string,
+    mfaCode?: string,
+  ) => Promise<{ success: boolean; requiresMfa?: boolean }>;
   logout: () => void;
   selectVK: (vk: VKHeader) => void;
   updateUser: (user: {

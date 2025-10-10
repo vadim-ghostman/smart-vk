@@ -16,7 +16,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     const variants = {
       default: "bg-white border border-gray-200",
       outlined: "bg-white border-2 border-gray-300",
-      elevated: "bg-white shadow-lg border border-gray-100",
+      elevated: "bg-white border-2 border-gray-300",
     };
 
     const paddings = {
