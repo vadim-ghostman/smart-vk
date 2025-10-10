@@ -19,6 +19,33 @@ from sqlalchemy import select
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
+async def add_person_data_to_user(user: UserAccount, db: AsyncSession) -> dict:
+    """Helper function to add person data to user dict"""
+    person_result = await db.execute(
+        select(Person).where(Person.email == user.email)
+    )
+    person = person_result.scalar_one_or_none()
+
+    user_dict = {
+        "id": user.id,
+        "email": user.email,
+        "status": user.status,
+        "organization_id": user.organization_id,
+        "roles": user.roles,
+        "created_at": user.created_at,
+        "updated_at": user.updated_at,
+    }
+
+    if person:
+        user_dict["person"] = {
+            "first_name": person.first_name,
+            "last_name": person.last_name,
+            "phone": person.phone,
+        }
+
+    return user_dict
+
+
 @router.post("", response_model=UserAccountResponse, status_code=status.HTTP_201_CREATED)
 async def create_user(
     user_data: UserAccountCreate,
@@ -63,7 +90,7 @@ async def create_user(
 
     # Reload user with roles
     user = await user_account_crud.get_with_roles(db, user.id)
-    return user
+    return await add_person_data_to_user(user, db)
 
 
 @router.post("/bulk", response_model=list[UserAccountResponse])
@@ -100,7 +127,8 @@ async def create_users_bulk(
 
         # Reload user with roles
         user = await user_account_crud.get_with_roles(db, user.id)
-        created_users.append(user)
+        user_with_person = await add_person_data_to_user(user, db)
+        created_users.append(user_with_person)
 
     return created_users
 
@@ -114,7 +142,7 @@ async def list_users(
     current_user: UserAccount = Depends(get_current_user),
 ):
     """
-    List users
+    List users with person data
     """
     if organization_id:
         users = await user_account_crud.get_by_organization(
@@ -123,7 +151,12 @@ async def list_users(
     else:
         users = await user_account_crud.get_all_with_roles(db, skip=skip, limit=limit)
 
-    return users
+    users_with_person = []
+    for user in users:
+        user_with_person = await add_person_data_to_user(user, db)
+        users_with_person.append(user_with_person)
+
+    return users_with_person
 
 
 @router.get("/{user_id}", response_model=UserAccountResponse)
@@ -133,7 +166,7 @@ async def get_user(
     current_user: UserAccount = Depends(get_current_user),
 ):
     """
-    Get user by ID
+    Get user by ID with person data
     """
     user = await user_account_crud.get_with_roles(db, user_id)
     if not user:
@@ -141,7 +174,8 @@ async def get_user(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-    return user
+
+    return await add_person_data_to_user(user, db)
 
 
 @router.patch("/{user_id}", response_model=UserAccountResponse)
@@ -206,9 +240,8 @@ async def update_user(
         for role in roles:
             await user_account_crud.assign_role(db, user_id, role.id)
 
-    # Return updated user
     user = await user_account_crud.get_with_roles(db, user_id)
-    return user
+    return await add_person_data_to_user(user, db)
 
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
