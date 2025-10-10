@@ -18,6 +18,7 @@ class Person(BaseModel, Base):
 
 	# Relationships
 	candidates: Mapped[list["Candidate"]] = relationship("Candidate", back_populates="person")
+	documents: Mapped[list["PersonDocument"]] = relationship("PersonDocument", back_populates="person")
 
 	__table_args__ = (
 		# CREATE UNIQUE INDEX person_email_unique ON person (email) WHERE email IS NOT NULL;

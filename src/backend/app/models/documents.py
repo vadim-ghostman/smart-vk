@@ -58,3 +58,24 @@ class GeneratedDocument(BaseModel, Base):
 	)
 
 
+class PersonDocument(BaseModel, Base):
+	"""person_document table for SharePoint imported documents"""
+
+	__tablename__ = "person_document"
+
+	person_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("person.id", ondelete="CASCADE"), nullable=False)
+	file_name: Mapped[str] = mapped_column(Text, nullable=False)
+	storage_path: Mapped[str] = mapped_column(Text, nullable=False)  # Relative path to storage directory
+	mime_type: Mapped[str | None] = mapped_column(Text)
+	size_bytes: Mapped[int | None] = mapped_column(Integer)
+	sharepoint_url: Mapped[str | None] = mapped_column(Text)  # Original SharePoint URL
+	imported_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user_account.id", ondelete="RESTRICT"), nullable=False)
+
+	# Relationships
+	person: Mapped["Person"] = relationship("Person", back_populates="documents")
+	imported_by_user: Mapped["UserAccount"] = relationship("UserAccount", back_populates="imported_person_documents")
+
+	# Indexes
+	__table_args__ = (
+		Index("idx_person_document_person", "person_id"),
+	)

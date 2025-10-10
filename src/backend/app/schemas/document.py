@@ -54,3 +54,40 @@ class GeneratedDocumentResponse(GeneratedDocumentBase):
     checksum: str | None
     created_at: datetime
     updated_at: datetime
+
+
+# PersonDocument schemas
+class PersonDocumentBase(BaseModel):
+    file_name: str
+    storage_path: str
+    mime_type: str | None = None
+    size_bytes: int | None = None
+    sharepoint_url: str | None = None
+
+
+class PersonDocumentCreate(PersonDocumentBase):
+    person_id: UUID
+    imported_by_user_id: UUID
+
+
+class PersonDocumentResponse(PersonDocumentBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    person_id: UUID
+    imported_by_user_id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+# SharePoint import schemas
+class SharePointImportRequest(BaseModel):
+    first_name: str
+    last_name: str
+
+
+class SharePointImportResponse(BaseModel):
+    person_id: UUID
+    person_name: str
+    documents_imported: int
+    documents: list[PersonDocumentResponse]
