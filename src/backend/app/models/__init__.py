@@ -16,3 +16,4 @@ from app.models.attempts import CandidateTestAttempt, CandidateTestResponse  # n
 from app.models.eval import VKEvaluationCriterion, CommissionScore  # noqa: F401
 from app.models.documents import DocumentTemplate, GeneratedDocument, PersonDocument  # noqa: F401
 from app.models.audit import AuditLog  # noqa: F401
+from app.models.audio import CandidateSessionTranscript, AIEvaluationSuggestion  # noqa: F401
