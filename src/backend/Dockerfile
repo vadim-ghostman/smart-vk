@@ -20,7 +20,10 @@ RUN uv sync --no-install-project
 COPY app ./app
 COPY .env ./.env
 COPY alembic.ini /app/alembic.ini
+COPY start.sh /app/start.sh
+
+RUN chmod +x /app/start.sh
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/app/start.sh"]
