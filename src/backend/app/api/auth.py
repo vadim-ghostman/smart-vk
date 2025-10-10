@@ -8,6 +8,7 @@ from app.schemas.auth import (
     TOTPSetupResponse, TOTPVerifyRequest, TOTPEnableRequest, TOTPDisableRequest, TOTPStatusResponse
 )
 from app.schemas.user import UserAccountResponse
+from app.models.people import Person
 from app.crud.user import user_account_crud, session_crud
 from app.crud.totp import totp_method_crud
 from app.utils.security import verify_password
@@ -16,6 +17,7 @@ from app.utils.totp import (
     generate_totp_secret, generate_totp_qr_code, verify_totp_code, 
     generate_backup_codes, get_current_totp_code
 )
+from sqlalchemy import select
 from app.models.iam import UserAccount, Session as SessionModel
 from uuid import UUID
 from datetime import datetime, timezone
@@ -96,11 +98,34 @@ async def login(
 @router.get("/me", response_model=UserAccountResponse)
 async def get_current_user_info(
     current_user: UserAccount = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
-    Get current user information
+    Get current user information with person data if available
     """
-    return current_user
+    person_result = await db.execute(
+        select(Person).where(Person.email == current_user.email)
+    )
+    person = person_result.scalar_one_or_none()
+
+    user_dict = {
+        "id": current_user.id,
+        "email": current_user.email,
+        "status": current_user.status,
+        "organization_id": current_user.organization_id,
+        "roles": current_user.roles,
+        "created_at": current_user.created_at,
+        "updated_at": current_user.updated_at,
+    }
+
+    if person:
+        user_dict["person"] = {
+            "first_name": person.first_name,
+            "last_name": person.last_name,
+            "phone": person.phone,
+        }
+
+    return user_dict
 
 
 @router.post("/change-password")

@@ -9,10 +9,12 @@ from app.schemas.user import (
     UserAccountResponse,
     UserAccountBulkCreate,
 )
+from app.models.people import Person
 from app.crud.user import user_account_crud, role_crud
 from app.utils.auth import get_current_user, require_any_role
 from app.utils.security import hash_password, generate_token
 from app.models.iam import UserAccount
+from sqlalchemy import select
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -38,10 +40,20 @@ async def create_user(
     password_hash = hash_password(user_data.password)
 
     # Create user
-    user_dict = user_data.model_dump(exclude={"password", "role_names"})
+    user_dict = user_data.model_dump(exclude={"password", "role_names", "first_name", "last_name"})
     user_dict["password_hash"] = password_hash
 
     user = await user_account_crud.create(db, user_dict)
+
+    if hasattr(user_data, 'first_name') and hasattr(user_data, 'last_name') and user_data.first_name and user_data.last_name:
+        person = Person(
+            first_name=user_data.first_name,
+            last_name=user_data.last_name,
+            email=user_data.email
+        )
+        db.add(person)
+        await db.commit()
+        await db.refresh(person)
 
     # Assign roles
     if user_data.role_names:

@@ -1,7 +1,7 @@
 from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator
 from uuid import UUID
 from datetime import datetime
-from typing import Any
+from typing import Any, Optional
 
 
 class RoleBase(BaseModel):
@@ -23,6 +23,8 @@ class UserAccountBase(BaseModel):
 class UserAccountCreate(UserAccountBase):
     password: str
     organization_id: UUID
+    first_name: str = ""
+    last_name: str = ""
     role_names: list[str] = Field(default_factory=list)
 
 
@@ -42,6 +44,7 @@ class UserAccountResponse(UserAccountBase):
     id: UUID
     organization_id: UUID
     roles: list[RoleResponse] = Field(default_factory=list)
+    person: Optional[dict] = None
     created_at: datetime
     updated_at: datetime
 
