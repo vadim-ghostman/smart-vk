@@ -39,3 +39,27 @@ class SessionResponse(BaseModel):
     user_agent: str | None
     is_active: bool
     created_at: datetime
+
+
+# TOTP schemas
+class TOTPSetupResponse(BaseModel):
+    secret: str
+    qr_code_url: str
+    backup_codes: list[str]
+
+
+class TOTPVerifyRequest(BaseModel):
+    code: str
+
+
+class TOTPEnableRequest(BaseModel):
+    code: str
+
+
+class TOTPDisableRequest(BaseModel):
+    password: str
+    code: str
+
+
+class TOTPStatusResponse(BaseModel):
+    enabled: bool

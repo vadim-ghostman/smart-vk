@@ -18,10 +18,15 @@ dependencies = [
 	"bcrypt>=4.0.0",
 	"pyjwt>=2.8.0",
 	"python-multipart>=0.0.9",
+	"pyotp>=2.9.0",
+	"qrcode[pil]>=7.4.2",
 ]
 
 [project.scripts]
 smartvk-api = "app.main:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
 
 [tool.uv]
 package = true

@@ -9,6 +9,7 @@ from app.models.iam import (
 	BreakGlassEvent,
 	PasswordResetToken,
 )  # noqa: F401
+from app.models.totp import TotpMethod  # noqa: F401
 from app.models.people import Person, Candidate, CommissionMember, VecnyGestor  # noqa: F401
 from app.models.files import SharepointImport, FileAsset  # noqa: F401
 from app.models.tests import TestBank, TestQuestion, TestChoice, VKTestAssignment  # noqa: F401
