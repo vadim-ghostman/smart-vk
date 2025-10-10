@@ -39,6 +39,7 @@ class CommissionScore(BaseModel, Base):
 	criterion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vk_evaluation_criterion.id", ondelete="CASCADE"), nullable=False)
 	score: Mapped[float] = mapped_column(Numeric(6, 2), nullable=False)
 	notes: Mapped[str | None] = mapped_column(Text)
+	ai_suggestion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ai_evaluation_suggestion.id", ondelete="SET NULL"))
 
 	__table_args__ = (
 		UniqueConstraint("candidate_id", "evaluator_user_id", "criterion_id", name="uq_commission_score_unique"),
@@ -49,5 +50,6 @@ class CommissionScore(BaseModel, Base):
 	candidate: Mapped["Candidate"] = relationship("Candidate", back_populates="commission_scores")
 	evaluator_user: Mapped["UserAccount"] = relationship("UserAccount")
 	criterion: Mapped["VKEvaluationCriterion"] = relationship("VKEvaluationCriterion", back_populates="scores")
+	ai_suggestion: Mapped["AIEvaluationSuggestion"] = relationship("AIEvaluationSuggestion")
 
 

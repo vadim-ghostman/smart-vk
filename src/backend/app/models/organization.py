@@ -49,5 +49,6 @@ class VK(BaseModel, Base):
 	imports: Mapped[list["SharepointImport"]] = relationship("SharepointImport", back_populates="vk")
 	file_assets: Mapped[list["FileAsset"]] = relationship("FileAsset", back_populates="vk")
 	commission_scores: Mapped[list["CommissionScore"]] = relationship("CommissionScore", back_populates="vk")
+	session_transcripts: Mapped[list["CandidateSessionTranscript"]] = relationship("CandidateSessionTranscript", back_populates="vk")
 
 

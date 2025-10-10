@@ -36,8 +36,12 @@ class Settings(BaseSettings):
 	sharepoint_client_secret: str = ""  # loaded from env
 	sharepoint_tenant_id: str = ""  # loaded from env
 	
+	# OpenAI settings
+	openai_api_key: str = ""  # loaded from env
+	
 	# Storage settings
 	storage_base_path: str = "/app/storage"  # Base path for file storage
+	audio_storage_path: str = "/app/storage/audio"  # Audio files storage
 
 	@computed_field  # type: ignore[misc]
 	@property

@@ -45,6 +45,7 @@ class Candidate(BaseModel, Base):
 	attempts: Mapped[list["CandidateTestAttempt"]] = relationship("CandidateTestAttempt", back_populates="candidate")
 	generated_documents: Mapped[list["GeneratedDocument"]] = relationship("GeneratedDocument", back_populates="candidate")
 	commission_scores: Mapped[list["CommissionScore"]] = relationship("CommissionScore", back_populates="candidate")
+	session_transcripts: Mapped[list["CandidateSessionTranscript"]] = relationship("CandidateSessionTranscript", back_populates="candidate")
 
 
 class CommissionMember(BaseModel, Base):
@@ -80,5 +81,3 @@ class VecnyGestor(BaseModel, Base):
 	# Relationships
 	organization: Mapped["Organization"] = relationship("Organization", back_populates="vecni_gestori")
 	user: Mapped["UserAccount"] = relationship("UserAccount", back_populates="vecny_gestor_links")
-
-

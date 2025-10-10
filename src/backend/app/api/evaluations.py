@@ -12,10 +12,14 @@ from app.schemas.evaluation import (
     CommissionScoreUpdate,
     CommissionScoreResponse,
     CandidateEvaluationSummary,
+    CandidateEvaluationWithAI,
+    AIEvaluationSuggestionSummary,
 )
+from app.schemas.audio import AIEvaluationSuggestionResponse
 from app.crud.evaluation import vk_evaluation_criterion_crud, commission_score_crud
 from app.crud.attempt import candidate_test_attempt_crud
 from app.crud.person import candidate_crud
+from app.crud.audio import ai_evaluation_suggestion_crud
 from app.utils.auth import get_current_user, require_any_role
 from app.models.iam import UserAccount
 from app.models.eval import CommissionScore
@@ -192,6 +196,178 @@ async def get_vk_evaluation_summary(
         summary.rank = idx
         # Calculate success percentage (assuming max possible score)
         # This is simplified - in production you'd calculate based on actual max scores
+        if summary.total_score:
+            summary.success_percentage = min(100.0, (summary.total_score / 100.0) * 100.0)
+
+    return summaries
+
+
+# AI Suggestions
+@router.get("/ai-suggestions/{candidate_id}", response_model=list[AIEvaluationSuggestionResponse])
+async def get_candidate_ai_suggestions(
+    candidate_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserAccount = Depends(get_current_user),
+):
+    """
+    Get AI evaluation suggestions for a candidate
+    """
+    suggestions = await ai_evaluation_suggestion_crud.get_by_candidate(db, candidate_id)
+    return suggestions
+
+
+@router.get("/vk/{vk_id}/ai-suggestions", response_model=list[AIEvaluationSuggestionResponse])
+async def get_vk_ai_suggestions(
+    vk_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserAccount = Depends(get_current_user),
+):
+    """
+    Get all AI evaluation suggestions for a VK
+    """
+    suggestions = await ai_evaluation_suggestion_crud.get_by_vk(db, vk_id)
+    return suggestions
+
+
+@router.get("/candidate/{candidate_id}/evaluation-with-ai", response_model=CandidateEvaluationWithAI)
+async def get_candidate_evaluation_with_ai(
+    candidate_id: UUID,
+    vk_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserAccount = Depends(get_current_user),
+):
+    """
+    Get comprehensive candidate evaluation including AI suggestions
+    """
+    # Get candidate
+    candidate = await candidate_crud.get(db, candidate_id)
+    if not candidate:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Candidate not found"
+        )
+    
+    # Get commission scores
+    commission_scores = await commission_score_crud.get_by_candidate(db, candidate_id)
+    
+    # Get AI suggestions
+    ai_suggestions = await ai_evaluation_suggestion_crud.get_by_candidate(db, candidate_id)
+    
+    # Get written test scores
+    attempts = await candidate_test_attempt_crud.get_by_candidate(db, candidate_id)
+    written_score = sum(float(a.score) for a in attempts if a.score) if attempts else None
+    
+    # Process oral scores (commission scores)
+    oral_scores = {}
+    for score in commission_scores:
+        criterion_name = score.criterion.name
+        if criterion_name not in oral_scores:
+            oral_scores[criterion_name] = []
+        oral_scores[criterion_name].append(score.score)
+    
+    # Average oral scores
+    oral_scores_avg = {name: sum(scores) / len(scores) for name, scores in oral_scores.items()}
+    
+    # Process AI suggested scores
+    ai_suggested_scores = {}
+    ai_suggestions_summary = []
+    
+    for suggestion in ai_suggestions:
+        criterion_name = suggestion.criterion.name
+        ai_suggested_scores[criterion_name] = suggestion.suggested_score
+        
+        ai_suggestions_summary.append(
+            AIEvaluationSuggestionSummary(
+                criterion_id=suggestion.criterion_id,
+                criterion_name=criterion_name,
+                suggested_score=suggestion.suggested_score,
+                max_points=float(suggestion.criterion.max_points),
+                reasoning=suggestion.reasoning,
+                key_points=suggestion.key_points,
+                sentiment_analysis=suggestion.sentiment_analysis,
+                transcript_id=suggestion.transcript_id
+            )
+        )
+    
+    # Calculate totals
+    total_score = 0.0
+    if written_score:
+        total_score += written_score
+    if oral_scores_avg:
+        total_score += sum(oral_scores_avg.values())
+    
+    ai_total_suggested = sum(ai_suggested_scores.values()) if ai_suggested_scores else None
+    
+    return CandidateEvaluationWithAI(
+        candidate_id=candidate_id,
+        candidate_name=f"{candidate.person.first_name} {candidate.person.last_name}",
+        commission_scores=commission_scores,
+        ai_suggestions=ai_suggestions_summary,
+        written_score=written_score,
+        oral_scores=oral_scores_avg,
+        ai_suggested_scores=ai_suggested_scores,
+        total_score=total_score,
+        ai_total_suggested=ai_total_suggested
+    )
+
+
+@router.get("/vk/{vk_id}/summary-with-ai", response_model=list[CandidateEvaluationSummary])
+async def get_vk_evaluation_summary_with_ai(
+    vk_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserAccount = Depends(get_current_user),
+):
+    """
+    Get evaluation summary for all candidates in a VK with AI suggestions info
+    Enhanced version of the original summary endpoint
+    """
+    # Get all candidates for this VK
+    candidates = await candidate_crud.get_by_vk(db, vk_id)
+    
+    summaries = []
+    for candidate in candidates:
+        # Get written test scores
+        attempts = await candidate_test_attempt_crud.get_by_candidate(db, candidate.id)
+        written_score = sum(float(a.score) for a in attempts if a.score) if attempts else None
+
+        # Get oral evaluation scores (average per criterion)
+        avg_scores = await commission_score_crud.get_average_scores_for_candidate(db, candidate.id, vk_id)
+
+        # Get criteria names
+        criteria = await vk_evaluation_criterion_crud.get_by_vk(db, vk_id)
+        criteria_map = {c.id: c.name for c in criteria}
+
+        oral_scores = {criteria_map[crit_id]: score for crit_id, score in avg_scores.items() if crit_id in criteria_map}
+
+        # Get AI suggestions count
+        ai_suggestions = await ai_evaluation_suggestion_crud.get_by_candidate(db, candidate.id)
+        has_ai_suggestions = len(ai_suggestions) > 0
+        ai_suggestions_count = len(ai_suggestions)
+
+        # Calculate total
+        total = 0.0
+        if written_score:
+            total += written_score
+        if oral_scores:
+            total += sum(oral_scores.values())
+
+        summaries.append(
+            CandidateEvaluationSummary(
+                candidate_id=candidate.id,
+                candidate_name=f"{candidate.person.first_name} {candidate.person.last_name}",
+                written_score=written_score,
+                oral_scores=oral_scores,
+                total_score=total,
+                has_ai_suggestions=has_ai_suggestions,
+                ai_suggestions_count=ai_suggestions_count,
+            )
+        )
+
+    # Sort by total score and assign ranks
+    summaries.sort(key=lambda x: x.total_score or 0, reverse=True)
+    for idx, summary in enumerate(summaries, start=1):
+        summary.rank = idx
+        # Calculate success percentage (assuming max possible score)
         if summary.total_score:
             summary.success_percentage = min(100.0, (summary.total_score / 100.0) * 100.0)
 
