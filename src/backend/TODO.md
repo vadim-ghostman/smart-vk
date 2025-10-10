@@ -5,7 +5,6 @@ This file lists optional features that could be added but are NOT required for t
 ## 🔐 Authentication Enhancements
 
 - [ ] **MFA Implementation**
-  - TOTP (Google Authenticator)
   - SMS codes
   - Duo integration
   - Recovery codes
