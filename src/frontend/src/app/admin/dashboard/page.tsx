@@ -14,43 +14,155 @@ import {
 import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
+import { useVKs, useTestBanks, useCandidates } from "../../../hooks/api";
+import { useUsersWithRoles } from "../../../hooks/api/users-with-roles";
+import { useRecentAuditLogs } from "../../../hooks/api/audit";
+import { LoadingSpinner } from "../../../components/LoadingSpinner";
 
 export default function AdminDashboardPage() {
+  const { data: users, isLoading: usersLoading } = useUsersWithRoles();
+  const { data: vks, isLoading: vksLoading } = useVKs();
+  const { data: testBanks, isLoading: testsLoading } = useTestBanks();
+  const { data: candidates, isLoading: candidatesLoading } = useCandidates();
+  const {
+    data: auditLogs,
+    isLoading: auditLoading,
+    error: auditError,
+  } = useRecentAuditLogs(10);
+
+  const isLoading =
+    usersLoading || vksLoading || testsLoading || candidatesLoading;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">
+              Admin Dashboard
+            </h1>
+            <p className="text-gray-600">
+              Prehľad systému a rýchly prístup k funkciám
+            </p>
+          </div>
+        </div>
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
   const stats = {
-    totalVKs: 12,
-    activeVKs: 8,
-    totalUsers: 156,
-    activeTests: 24,
-    completedTests: 89,
-    pendingEvaluations: 5,
+    totalVKs: vks?.length || 0,
+    activeVKs:
+      vks?.filter(
+        (vk) =>
+          vk.start_date &&
+          vk.end_date &&
+          new Date(vk.start_date) <= new Date() &&
+          new Date(vk.end_date) >= new Date(),
+      ).length || 0,
+    totalUsers: users?.length || 0,
+    activeTests:
+      testBanks?.filter((test) => test.status === "approved").length || 0,
+    completedTests: candidates?.length || 0,
+    pendingEvaluations: 0,
   };
 
-  const recentActivity = [
-    {
-      id: 1,
-      type: "test_completed",
-      message: "Test dokončený - VK/2025/001",
-      user: "Ján Novák",
-      time: "2 minútami",
-      status: "success",
-    },
-    {
-      id: 2,
-      type: "user_registered",
-      message: "Nový používateľ registrovaný",
-      user: "Mária Svobodová",
-      time: "15 minútami",
-      status: "info",
-    },
-    {
-      id: 3,
-      type: "evaluation_pending",
-      message: "Čaká na hodnotenie - VK/2025/002",
-      user: "Peter Kováč",
-      time: "1 hodinou",
-      status: "warning",
-    },
-  ];
+  const formatAuditLog = (log: any) => {
+    const getActionMessage = (action: string, entityType: string) => {
+      switch (action) {
+        case "create":
+          switch (entityType) {
+            case "user":
+              return "Nový používateľ vytvorený";
+            case "vk":
+              return "Nové VK vytvorené";
+            case "test_bank":
+              return "Nový test vytvorený";
+            case "candidate":
+              return "Nový kandidát registrovaný";
+            default:
+              return `${entityType} vytvorený`;
+          }
+        case "update":
+          switch (entityType) {
+            case "user":
+              return "Používateľ aktualizovaný";
+            case "vk":
+              return "VK aktualizované";
+            case "test_bank":
+              return "Test aktualizovaný";
+            default:
+              return `${entityType} aktualizovaný`;
+          }
+        case "delete":
+          switch (entityType) {
+            case "user":
+              return "Používateľ odstránený";
+            case "vk":
+              return "VK odstránené";
+            case "test_bank":
+              return "Test odstránený";
+            default:
+              return `${entityType} odstránený`;
+          }
+        case "login":
+          return "Prihlásenie do systému";
+        case "logout":
+          return "Odhlásenie zo systému";
+        case "test_completed":
+          return "Test dokončený";
+        case "test_started":
+          return "Test spustený";
+        default:
+          return action;
+      }
+    };
+
+    const getStatusColor = (action: string) => {
+      switch (action) {
+        case "create":
+        case "login":
+        case "test_completed":
+          return "success";
+        case "update":
+          return "info";
+        case "delete":
+        case "logout":
+          return "warning";
+        default:
+          return "info";
+      }
+    };
+
+    const formatTimeAgo = (dateString: string) => {
+      const now = new Date();
+      const logDate = new Date(dateString);
+      const diffInMinutes = Math.floor(
+        (now.getTime() - logDate.getTime()) / (1000 * 60),
+      );
+
+      if (diffInMinutes < 1) return "Práve teraz";
+      if (diffInMinutes < 60) return `Pred ${diffInMinutes} minútami`;
+
+      const diffInHours = Math.floor(diffInMinutes / 60);
+      if (diffInHours < 24) return `Pred ${diffInHours} hodinami`;
+
+      const diffInDays = Math.floor(diffInHours / 24);
+      return `Pred ${diffInDays} dňami`;
+    };
+
+    return {
+      id: log.id,
+      type: log.action,
+      message: getActionMessage(log.action, log.entity_type),
+      user: log.user_id ? `Používateľ ${log.user_id.slice(0, 8)}` : "Systém",
+      time: formatTimeAgo(log.created_at),
+      status: getStatusColor(log.action),
+    };
+  };
+
+  const recentActivity = auditLogs?.map(formatAuditLog) || [];
 
   const quickActions = [
     {
@@ -236,27 +348,45 @@ export default function AdminDashboardPage() {
         <Card>
           <CardHeader title="Nedávna aktivita" />
           <CardContent>
-            <div className="space-y-4">
-              {recentActivity.map((activity) => (
-                <div key={activity.id} className="flex items-start space-x-3">
-                  <div
-                    className={`flex-shrink-0 w-2 h-2 rounded-full mt-2 ${
-                      activity.status === "success"
-                        ? "bg-green-400"
-                        : activity.status === "warning"
-                          ? "bg-yellow-400"
-                          : "bg-blue-400"
-                    }`}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-gray-900">{activity.message}</p>
-                    <p className="text-xs text-gray-500">
-                      {activity.user} • {activity.time}
-                    </p>
+            {auditLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <LoadingSpinner />
+              </div>
+            ) : auditError ? (
+              <div className="text-center py-8">
+                <p className="text-sm text-red-600">
+                  Chyba pri načítavaní aktivity
+                </p>
+              </div>
+            ) : recentActivity.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-sm text-gray-500">Žiadna nedávna aktivita</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {recentActivity.map((activity) => (
+                  <div key={activity.id} className="flex items-start space-x-3">
+                    <div
+                      className={`flex-shrink-0 w-2 h-2 rounded-full mt-2 ${
+                        activity.status === "success"
+                          ? "bg-green-400"
+                          : activity.status === "warning"
+                            ? "bg-yellow-400"
+                            : "bg-blue-400"
+                      }`}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-gray-900">
+                        {activity.message}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {activity.user} • {activity.time}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
             <div className="mt-4">
               <Button variant="outline" size="sm" className="w-full">
                 Zobraziť všetku aktivitu
