@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: smartvk_db
+    container_name: vyberko_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -14,11 +14,11 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - smartvk_net
+      - vyberko_net
 
   api:
     build: .
-    container_name: smartvk_api
+    container_name: vyberko_api
     env_file:
       - .env
     ports:
@@ -29,11 +29,11 @@ services:
     volumes:
       - ./app:/app/app
     networks:
-      - smartvk_net
+      - vyberko_net
 
 volumes:
   postgres_data:
 
 networks:
-  smartvk_net:
+  vyberko_net:
     driver: bridge

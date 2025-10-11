@@ -14,7 +14,7 @@ def generate_totp_secret() -> str:
     return pyotp.random_base32()
 
 
-def generate_totp_qr_code(secret: str, user_email: str, issuer: str = "SmartVK") -> str:
+def generate_totp_qr_code(secret: str, user_email: str, issuer: str = "Výberko") -> str:
     """
     Generate QR code data URL for TOTP setup
     
