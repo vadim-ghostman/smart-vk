@@ -18,7 +18,7 @@ from app.api import (
 
 app = FastAPI(
     title=settings.app_name,
-    description="Smart VK API for digital selection procedures",
+    description="Výberko API for digital selection procedures",
     version="0.1.0",
 )
 
@@ -41,7 +41,7 @@ async def health_check():
 async def root():
     """Root endpoint with API information"""
     return {
-        "message": "SmartVK API",
+        "message": "Výberko API",
         "version": "0.1.0",
         "docs": "/docs",
         "redoc": "/redoc",

@@ -1,4 +1,4 @@
-# SmartVK Backend API
+# Výberko Backend API
 
 Digital selection procedures (VK - Výberové konania) management system.
 
@@ -310,4 +310,4 @@ Key variables:
 
 ## License
 
-Copyright © 2025 SmartVK Team
+Copyright © 2025 Výberko Team

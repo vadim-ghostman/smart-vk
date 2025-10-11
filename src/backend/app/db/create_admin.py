@@ -32,7 +32,7 @@ async def create_admin_user():
             print(f"Using existing organization: {org.name} (ID: {org.id})")
 
         # Check if admin user exists
-        admin_email = "admin@smartvk.sk"
+        admin_email = "admin@vyberko.sk"
         existing = await user_account_crud.get_by_email(db, admin_email)
 
         if existing:

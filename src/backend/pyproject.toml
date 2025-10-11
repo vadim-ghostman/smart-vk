@@ -1,8 +1,8 @@
 [project]
-name = "smartvk-backend"
+name = "vyberko-backend"
 version = "0.1.0"
-description = "SmartVK FastAPI backend"
-authors = [{ name = "SmartVK" }]
+description = "Výberko FastAPI backend"
+authors = [{ name = "Výberko" }]
 requires-python = ">=3.12"
 readme = "README.md"
 
@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [project.scripts]
-smartvk-api = "app.main:app"
+vyberko-api = "app.main:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]

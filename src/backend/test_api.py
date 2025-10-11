@@ -15,7 +15,7 @@ def test_workflow():
     login_response = requests.post(
         f"{BASE_URL}/auth/login",
         json={
-            "email": "admin@smartvk.sk",
+            "email": "admin@vyberko.sk",
             "password": "admin123"
         }
     )
